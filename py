@@ -1,4 +1,7 @@
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request
+from pydantic import ValidationError
+
+from engine import execute
 
 app = Flask(__name__)
 
@@ -18,6 +21,20 @@ def index():
 @app.route('/api/get_presentation')
 def get_presentation():
     return jsonify(presentation_data)
+
+@app.route('/api/execute', methods=['POST'])
+def execute_presentation():
+    payload = request.get_json()
+    if payload is None:
+        return jsonify({"error": "Request body must be valid JSON with Content-Type application/json."}), 400
+    try:
+        result = execute(payload)
+        return jsonify(result)
+    except ValidationError as exc:
+        return jsonify({"error": exc.errors()}), 400
+    except Exception as exc:
+        return jsonify({"error": "Internal server error."}), 500
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
